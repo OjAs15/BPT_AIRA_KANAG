@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIRA — Adaptive Integrated Routing Architecture | Kanag ENT</title>
+<style>
+  :root{
+    --bg:#050a16; --panel:#0b1428; --line:#16233f;
+    --cyan:#22d3ee; --emerald:#34d399; --amber:#fbbf24;
+    --violet:#a78bfa; --magenta:#f472b6; --orange:#fb923c;
+    --kanag:#5d2e46; --kanag2:#a8899a; --plum:#c98bb0;
+    --text:#e2e8f0; --muted:#64748b;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    background:radial-gradient(1200px 700px at 50% 30%, #0a1430 0%, var(--bg) 60%);
+    color:var(--text); font-family:'Segoe UI', system-ui, sans-serif;
+    min-height:100vh; overflow-x:hidden;
+  }
+  body::before{
+    content:''; position:fixed; inset:0; pointer-events:none;
+    background:
+      repeating-linear-gradient(0deg, rgba(56,89,146,.06) 0 1px, transparent 1px 48px),
+      repeating-linear-gradient(90deg, rgba(56,89,146,.06) 0 1px, transparent 1px 48px);
+  }
+  header{
+    display:flex; flex-wrap:wrap; gap:18px; align-items:center;
+    justify-content:space-between; padding:18px 34px 12px;
+    border-bottom:1px solid var(--line); border-top:4px solid var(--kanag);
+  }
+  .brand{display:flex; align-items:center; gap:16px}
+  .logo{
+    height:56px; background:#fff; padding:4px 10px; border-radius:10px;
+    box-shadow:0 0 20px rgba(93,46,70,.65);
+  }
+  .brand h1{
+    font-size:30px; letter-spacing:8px; font-weight:800;
+    background:linear-gradient(90deg,var(--cyan),var(--plum));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .brand p{color:var(--muted); font-size:12px; letter-spacing:3px; margin-top:2px}
+  .brand .co{color:var(--kanag2); font-size:10px; letter-spacing:2px; margin-top:3px}
+  .ticker{display:flex; gap:26px; flex-wrap:wrap}
+  .stat{min-width:130px}
+  .stat .lbl{font-size:10px; letter-spacing:2px; color:var(--muted)}
+  .stat .val{font-size:20px; font-weight:700; color:var(--cyan)}
+  .stat .val small{font-size:11px; color:var(--emerald); margin-left:4px}
+  .controls{display:flex; gap:10px; align-items:center}
+  .controls button{
+    background:var(--panel); border:1px solid var(--line); color:var(--text);
+    padding:7px 14px; border-radius:8px; cursor:pointer; font-size:12px; letter-spacing:1px;
+  }
+  .controls button:hover{border-color:var(--cyan)}
+  .hint{font-size:10px; color:var(--muted); letter-spacing:1px}
+
+  .stage{position:relative; padding:10px 20px 0}
+  svg{width:100%; height:auto; display:block}
+
+  .band-lbl{fill:#3b4d6e; font-size:13px; letter-spacing:4px; font-weight:600}
+  .band-line{stroke:#182742; stroke-width:1; stroke-dasharray:2 6}
+  .edge{fill:none; stroke-width:1.8; opacity:.85; stroke-dasharray:5 9;
+        animation:dashflow linear infinite; transition:opacity .3s}
+  @keyframes dashflow{ to{stroke-dashoffset:-28} }
+  .particle{transition:opacity .3s}
+  .node{cursor:pointer}
+  .node rect{
+    fill:#0c1830; stroke:#2a3f66; stroke-width:1.4; rx:14;
+    transition:all .25s; filter:drop-shadow(0 0 6px rgba(34,211,238,.15));
+  }
+  .node:hover rect{stroke:var(--cyan); filter:drop-shadow(0 0 14px rgba(34,211,238,.55))}
+  .node:hover circle{filter:drop-shadow(0 0 26px rgba(34,211,238,.8))}
+  .node text{pointer-events:none}
+  .node .n-icon{font-size:19px}
+  .node .n-name{fill:var(--text); font-size:13.5px; font-weight:700}
+  .node .n-sub{fill:var(--muted); font-size:10px; letter-spacing:.4px}
+  .node.sel rect{stroke:var(--cyan); filter:drop-shadow(0 0 18px rgba(34,211,238,.8))}
+  .dim{opacity:.12 !important}
+
+  .core-ring{fill:none; stroke:var(--cyan); stroke-dasharray:6 10; opacity:.7;
+             transform-origin:800px 475px; animation:spin 24s linear infinite}
+  .core-ring2{fill:none; stroke:var(--plum); stroke-dasharray:2 14; opacity:.6;
+             transform-origin:800px 475px; animation:spinrev 16s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes spinrev{to{transform:rotate(-360deg)}}
+  .core-pulse{animation:pulse 3s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.9}50%{opacity:.55}}
+
+  #panel{
+    position:absolute; top:24px; right:34px; width:300px;
+    background:rgba(11,20,40,.92); border:1px solid var(--line); border-radius:14px;
+    padding:18px; backdrop-filter:blur(6px); font-size:12.5px; line-height:1.55;
+    border-top:3px solid var(--kanag);
+  }
+  #panel h3{font-size:15px; color:var(--cyan); margin-bottom:6px}
+  #panel .tag{display:inline-block; font-size:9.5px; letter-spacing:2px; color:var(--muted);
+    border:1px solid var(--line); border-radius:20px; padding:2px 9px; margin-bottom:9px}
+  #panel .hosp{width:100%; border-radius:10px; margin:4px 0 10px; border:1px solid var(--line)}
+  #panel .io{margin-top:10px}
+  #panel .io b{font-size:10px; letter-spacing:2px; color:var(--muted)}
+  #panel .io ul{list-style:none; margin-top:3px}
+  #panel .io li{padding:2px 0; color:#9fb3d1}
+  #panel .io li::before{content:'→ '; color:var(--cyan)}
+
+  footer{display:flex; gap:22px; flex-wrap:wrap; justify-content:center; padding:14px; border-top:1px solid var(--line)}
+  .brandline{width:100%; text-align:center; color:var(--kanag2); font-size:10px; letter-spacing:3px; margin-bottom:6px}
+  .leg{display:flex; align-items:center; gap:7px; font-size:11px; color:#9fb3d1; letter-spacing:1px}
+  .dot{width:10px; height:10px; border-radius:50%}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <img class="logo" src="assets/kanag-logo.png" alt="Kanag ENT Logo" onerror="this.remove()">
+    <div>
+      <h1>A I R A</h1>
+      <p>ADAPTIVE INTEGRATED ROUTING ARCHITECTURE</p>
+      <p class="co">KANAG ENT · A UNIT OF AKG MEDICARE SERVICES (P) LTD.</p>
+    </div>
+  </div>
+  <div class="ticker">
+    <div class="stat"><div class="lbl">TOKENS ISSUED TODAY</div><div class="val" id="stTokens">0</div></div>
+    <div class="stat"><div class="lbl">AVG OPD WAIT</div><div class="val"><span id="stWait">168</span> min<small id="stWaitD">▼ 87%</small></div></div>
+    <div class="stat"><div class="lbl">OT UTILISATION</div><div class="val"><span id="stOT">38</span>%<small id="stOTD">▲ 2.1×</small></div></div>
+    <div class="stat"><div class="lbl">RENEGING RATE</div><div class="val"><span id="stRen">41</span>%<small>▼ live</small></div></div>
+  </div>
+  <div class="controls">
+    <button id="btnPause">⏸ PAUSE</button>
+    <button id="btnSpeed">SPEED 1×</button>
+    <span class="hint">CLICK NODES · SPACE = PAUSE</span>
+  </div>
+</header>
+
+<div class="stage">
+  <svg id="diagram" viewBox="0 0 1600 950">
+    <defs>
+      <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+        <feGaussianBlur stdDeviation="4" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <radialGradient id="coreGrad" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#123055"/>
+        <stop offset="70%" stop-color="#0b1a36"/>
+        <stop offset="100%" stop-color="#081226"/>
+      </radialGradient>
+    </defs>
+    <g id="gBands"></g>
+    <g id="gEdges"></g>
+    <g id="gParticles"></g>
+    <g id="gNodes"></g>
+  </svg>
+
+  <aside id="panel">
+    <div class="tag">SYSTEM INSPECTOR</div>
+    <img class="hosp" src="assets/kanag-building.jpg" alt="Kanag ENT Hospital" onerror="this.remove()">
+    <h3>Kanag ENT — Super Speciality E.N.T. Centre</h3>
+    <p style="color:#9fb3d1">कान नाक गले का अस्पताल · A unit of AKG Medicare Services (P) Ltd. Click any glowing node to see its role, the data it receives, and the data it emits. Each moving packet is a live event — booking, referral, report, claim or alert.</p>
+  </aside>
+</div>
+
+<footer>
+  <div class="brandline">KANAG ® · SUPER SPECIALITY E.N.T. CENTRE · कान नाक गले का अस्पताल · A UNIT OF AKG MEDICARE SERVICES (P) LTD.</div>
+  <div class="leg"><span class="dot" style="background:var(--cyan)"></span>PATIENT / APPOINTMENT FLOW</div>
+  <div class="leg"><span class="dot" style="background:var(--emerald)"></span>CLINICAL ROUTING</div>
+  <div class="leg"><span class="dot" style="background:var(--orange)"></span>EMERGENCY BYPASS</div>
+  <div class="leg"><span class="dot" style="background:var(--amber)"></span>FINANCIAL / BILLING</div>
+  <div class="leg"><span class="dot" style="background:var(--violet)"></span>WORKFORCE &amp; SUPPLY</div>
+  <div class="leg"><span class="dot" style="background:var(--magenta)"></span>AI &amp; AUTOMATION</div>
+</footer>
+
+<script>
+/* ============================================================
+   ✏️ EDIT HERE — all nodes, edges & descriptions live below
+   ============================================================ */
+const C = {cyan:'#22d3ee', emerald:'#34d399', amber:'#fbbf24',
+           violet:'#a78bfa', magenta:'#f472b6', orange:'#fb923c'};
+
+const NODES = [
+ {id:'web',     x:300,  y:95,  icon:'🌐', name:'Online Booking',      sub:'Website · Patient Portal',
+  desc:'Web form & self-service portal for Kanag ENT. Captures inquiry vs new vs returning persona and pushes structured booking events.',
+  inn:['Patient inquiry / slot search'], out:['Booking event → Slot Engine','Confirmation → Patient']},
+ {id:'ivr',     x:560,  y:95,  icon:'📞', name:'IVR & Telecaller',    sub:'Call routing · Auto-dial',
+  desc:'Phone channel with IVR menus. RPA bot handles confirmations & follow-up calls; emergency calls get flagged instantly.',
+  inn:['Incoming calls'], out:['Booking event → Slot Engine','Emergency flag → Emergency Ward']},
+ {id:'walkin',  x:820,  y:95,  icon:'🚶', name:'Walk-in Desk',        sub:'Digital check-in',
+  desc:'Reception captures walk-ins digitally — no register. Token issued instantly; emergency arrivals routed separately.',
+  inn:['Patient arrival'], out:['Token request → Queue','Emergency arrival → Emergency Ward']},
+ {id:'referral',x:1080, y:95,  icon:'🤝', name:'GP / PRO Referral',   sub:'Referral CRM',
+  desc:'PRO outreach & GP referrals logged in CRM; referred patients auto-tagged for priority handling.',
+  inn:['GP referral intake'], out:['Priority booking → Slot Engine']},
+ {id:'patient', x:1380, y:95,  icon:'🧑‍⚕️', name:'Patient',           sub:'WhatsApp · SMS',
+  desc:'The patient device — receives confirmations, live queue position, ETA nudges, reports & follow-up reminders.',
+  inn:['Slot confirmation','Queue ETA & alerts','Reports & reminders'], out:['Check-in confirmation']},
+
+ {id:'slot',    x:470,  y:250, icon:'🗓️', name:'Smart Slot Engine',   sub:'Dynamic capacity slots',
+  desc:'Assigns slots using doctor calendar, HR roster capacity, seasonality forecast & scenario type. Kills the 8AM-crowd problem with timed arrival nudges.',
+  inn:['All booking events','AI demand forecast','Staff roster capacity'], out:['Confirmed slot → Queue','Confirmation → Patient']},
+ {id:'queue',   x:790,  y:250, icon:'🎫', name:'Virtual Queue & Token', sub:'Live ETA engine',
+  desc:'Real-time token sequencing across Normal / Express / Priority-return lanes. Computes live ETA; auto-offers Express OPD when wait > 90 min.',
+  inn:['Confirmed slots','Check-in events'], out:['Token & ETA → Patient','Check-in stream → AIRA Core','Live KPIs → Dashboard']},
+ {id:'notify',  x:1110, y:250, icon:'🔔', name:'Notification Hub',    sub:'WhatsApp · SMS · IVR',
+  desc:'Omnichannel dispatcher: confirmations, queue nudges, report-ready alerts, surgery-day reminders, follow-ups.',
+  inn:['Trigger events from Queue & Core'], out:['Messages → Patient']},
+
+ {id:'core',    x:800,  y:475, icon:'',   name:'AIRA CORE',           sub:'Unified EHR · Rules · AI Agents',
+  desc:'The brain of Kanag ENT — one patient record across OPD, Hearing Solutions, Diagnostics, OT & Pharmacy. Rules engine routes every scenario; AI agents forecast demand, draft press releases & trigger automations.',
+  inn:['Check-in & clinical events','Diagnostics reports','OT & pharmacy events'], out:['Clinical routing','AI forecasts','Automation triggers','Analytics feed']},
+ {id:'opd',     x:300,  y:475, icon:'🩺', name:'OPD & Express OPD',   sub:'Consultation engine',
+  desc:'Dr. Gupta & RMOs consult here. Scenario tagger (S0–S4) decides downstream routing. Returning patients from Hearing Clinic get priority re-entry.',
+  inn:['Queue tokens','Priority returns from Hearing','Consultation history'], out:['Referrals → Hearing / Diagnostics','Surgery advisory → OT','Charges → Billing']},
+ {id:'bill',    x:1300, y:475, icon:'🧾', name:'Billing & TPA Engine', sub:'Dynamic pricing · Claims',
+  desc:'Scenario-based pricing: 2× Sunday OPD, 1.25× Sunday procedures, Express OPD surcharge. RPA bot auto-fills & validates TPA claims.',
+  inn:['Service charges from all departments'], out:['Invoices & receipts','TPA claims','Revenue feed → Dashboard']},
+
+ {id:'hear',    x:235,  y:710, icon:'🦻', name:'Hearing Solutions',   sub:'BERA · ASSR · OAE · Aids',
+  desc:'Dr. Seema Gupta’s vertical. Sedation-synced BERA/ASSR slots for paediatrics; 25-min hearing-aid consults. Patients return to OPD as priority.',
+  inn:['OPD referrals'], out:['Test reports → Core','Priority return → OPD','Aid orders & charges → Billing']},
+ {id:'diag',    x:520,  y:720, icon:'🔬', name:'Diagnostics',         sub:'X-ray · VNG · Allergy · Outsourced',
+  desc:'In-house X-ray/VNG/Allergy + outsourced CT/MRI/Pathology tracked via vendor portal. Reports auto-attach to EHR.',
+  inn:['OPD test orders','Pre-op investigations'], out:['Reports → Core & OPD','Pre-op clearance → OT','Charges → Billing']},
+ {id:'ot',      x:800,  y:720, icon:'🏥', name:'OT & Surgery Complex', sub:'Major · Minor · Pre/Post-op',
+  desc:'AI-sequenced OT calendar — majors (120 min) interleaved with minors (30 min), turnover buffers enforced. Digital consent & checklists.',
+  inn:['Surgery advisories','Pre-op clearance','Emergency bypass'], out:['Consumable requests → Pharmacy','Procedure charges → Billing']},
+ {id:'emerg',   x:1080, y:710, icon:'🚑', name:'Emergency Ward',      sub:'Trauma · Airway',
+  desc:'One-tap emergency trigger broadcasts OT & anaesthesia team, preps first-aid checklist, and fast-tracks the green corridor to OT.',
+  inn:['Emergency arrivals & calls'], out:['Green corridor → OT','Charges → Billing']},
+ {id:'pharm',   x:1345, y:705, icon:'💊', name:'Pharmacy',            sub:'Dispensing · Stock',
+  desc:'Barcode-verified dispensing against digital prescriptions; live stock ledger; low-stock alerts to Inventory.',
+  inn:['Prescriptions','OT consumable requests'], out:['Dispense events → Billing','Stock alerts → Inventory']},
+
+ {id:'hr',      x:430,  y:880, icon:'👥', name:'HR & Roster AI',      sub:'Shifts · Absenteeism',
+  desc:'Predicts 25% absenteeism, auto-assigns backups, computes Sunday +15% incentive, and feeds true capacity to the Slot Engine.',
+  inn:['Leave patterns','Volume forecast'], out:['Staffed capacity → Slot Engine']},
+ {id:'inv',     x:680,  y:880, icon:'📦', name:'Inventory Refill',    sub:'Predictive reorder',
+  desc:'Watches pharmacy & OT consumable burn-rates; auto-drafts purchase orders before stockouts happen.',
+  inn:['Stock alerts from Pharmacy'], out:['Reorder alerts & POs']},
+ {id:'mkt',     x:930,  y:880, icon:'📰', name:'Marketing & PR Bot',  sub:'Press releases · Campaigns',
+  desc:'GenAI wing: reads doctor inputs, pulls images from the media library, drafts press releases & schedules World Health Day / Diwali content.',
+  inn:['Doctor inputs · Event calendar'], out:['Press releases · Website & social posts']},
+ {id:'dash',    x:1180, y:880, icon:'📊', name:'Executive Dashboard', sub:'Dr. Ankur · Dr. Seema',
+  desc:'Live command centre: wait times, reneging, OT utilisation, revenue by scenario, seasonality forecast & claim status.',
+  inn:['Live queue KPIs','Revenue feed','AI analytics'], out:['Strategic decisions']},
+];
+
+const EDGES = [
+ ['web','slot',C.cyan,-30,2], ['ivr','slot',C.cyan,20,2], ['referral','slot',C.cyan,60,1],
+ ['walkin','queue',C.cyan,-20,2], ['slot','queue',C.cyan,-26,3], ['queue','notify',C.cyan,-24,2],
+ ['slot','patient',C.cyan,-80,1], ['notify','patient',C.cyan,30,2], ['queue','core',C.cyan,-46,2],
+ ['core','opd',C.emerald,-30,2], ['opd','hear',C.emerald,-44,2], ['hear','opd',C.emerald,-44,2],
+ ['opd','diag',C.emerald,-38,2], ['diag','opd',C.emerald,-38,2], ['opd','ot',C.emerald,46,2],
+ ['diag','ot',C.emerald,-30,2], ['ot','pharm',C.emerald,-34,2],
+ ['ivr','emerg',C.orange,110,3], ['walkin','emerg',C.orange,70,2], ['emerg','ot',C.orange,-38,3],
+ ['opd','bill',C.amber,-70,2], ['hear','bill',C.amber,-150,1], ['diag','bill',C.amber,-80,2],
+ ['ot','bill',C.amber,-55,2], ['emerg','bill',C.amber,40,1], ['pharm','bill',C.amber,-30,2],
+ ['core','hr',C.violet,70,1], ['hr','slot',C.violet,-100,1], ['pharm','inv',C.violet,44,1],
+ ['core','slot',C.magenta,36,1], ['core','notify',C.magenta,-40,1],
+ ['core','mkt',C.magenta,-70,1], ['core','dash',C.magenta,30,2],
+ ['queue','dash',C.cyan,-150,1], ['bill','dash',C.amber,60,1],
+];
+
+const BANDS = [
+ ['01 · PATIENT ENTRY CHANNELS', 95],
+ ['02 · FRONT-OFFICE AUTOMATION', 250],
+ ['03 · AIRA INTELLIGENT CORE', 475],
+ ['04 · CLINICAL DEPARTMENTS', 715],
+ ['05 · BACK-OFFICE & INTELLIGENCE', 880],
+];
+
+/* ============================================================
+   Build & animation engine
+   ============================================================ */
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const svg=$('diagram');
+const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+const byId={}; NODES.forEach(n=>byId[n.id]=n);
+
+BANDS.forEach(([lbl,y])=>{
+  const t=el('text',{x:36,y:y-32,class:'band-lbl'}); t.textContent=lbl; $('gBands').appendChild(t);
+  $('gBands').appendChild(el('line',{x1:36,y1:y-22,x2:1564,y2:y-22,class:'band-line'}));
+});
+
+const particles=[];
+EDGES.forEach(([from,to,color,bend,count])=>{
+  const a=byId[from], b=byId[to];
+  const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, dx=b.x-a.x, dy=b.y-a.y, L=Math.hypot(dx,dy)||1;
+  const d=`M ${a.x} ${a.y} Q ${mx-dy/L*bend} ${my+dx/L*bend} ${b.x} ${b.y}`;
+  const p=el('path',{d,class:'edge',stroke:color});
+  p.style.animationDuration=(1.4+(L/600))+'s';
+  p.dataset.from=from; p.dataset.to=to;
+  $('gEdges').appendChild(p);
+  const len=p.getTotalLength();
+  for(let i=0;i<count;i++){
+    const c=el('circle',{r:3.2,fill:color,class:'particle',filter:'url(#glow)'});
+    $('gParticles').appendChild(c);
+    particles.push({c,p,len,phase:i/count,speed:60/L+(from==='emerg'?0.004:0)});
+  }
+});
+
+NODES.forEach(n=>{
+  const g=el('g',{class:'node',transform:`translate(${n.x},${n.y})`});
+  g.dataset.id=n.id;
+  if(n.id==='core'){
+    g.appendChild(el('circle',{r:96,class:'core-ring'}));
+    g.appendChild(el('circle',{r:82,class:'core-ring2'}));
+    g.appendChild(el('circle',{r:68,fill:'url(#coreGrad)',stroke:'#2dd4ee','stroke-width':1.6,class:'core-pulse',
+      style:'filter:drop-shadow(0 0 22px rgba(34,211,238,.5))'}));
+    const t1=el('text',{'text-anchor':'middle',y:-6,class:'n-name',fill:'#7dd3fc','font-size':'17px','letter-spacing':'3px'});
+    t1.textContent='AIRA CORE';
+    const t2=el('text',{'text-anchor':'middle',y:14,class:'n-sub'});
+    t2.textContent='Unified EHR · Rules · AI Agents';
+    g.append(t1,t2);
+  }else{
+    g.appendChild(el('rect',{x:-88,y:-29,width:176,height:58,rx:14}));
+    const ic=el('text',{x:-70,y:7,class:'n-icon','text-anchor':'middle'}); ic.textContent=n.icon;
+    const nm=el('text',{x:-52,y:-3,class:'n-name'}); nm.textContent=n.name;
+    const sb=el('text',{x:-52,y:14,class:'n-sub'}); sb.textContent=n.sub;
+    g.append(ic,nm,sb);
+  }
+  g.addEventListener('click',e=>{e.stopPropagation();select(n);});
+  g.addEventListener('mouseenter',()=>trace(n.id,true));
+  g.addEventListener('mouseleave',()=>trace(n.id,false));
+  $('gNodes').appendChild(g);
+});
+
+function trace(id,on){
+  document.querySelectorAll('.edge').forEach(e=>{
+    e.classList.toggle('dim', on && !(e.dataset.from===id||e.dataset.to===id));
+  });
+  particles.forEach(pt=>{
+    const conn = pt.p.dataset.from===id || pt.p.dataset.to===id;
+    pt.c.classList.toggle('dim', on && !conn);
+  });
+}
+
+function select(n){
+  document.querySelectorAll('.node').forEach(x=>x.classList.toggle('sel',x.dataset.id===n.id));
+  $('panel').innerHTML=`
+    <div class="tag">MODULE INSPECTOR</div>
+    <h3>${n.icon?n.icon+' ':''}${n.name}</h3>
+    <p style="color:#9fb3d1">${n.desc}</p>
+    <div class="io"><b>DATA IN</b><ul>${n.inn.map(i=>`<li>${i}</li>`).join('')}</ul></div>
+    <div class="io"><b>DATA OUT</b><ul>${n.out.map(o=>`<li>${o}</li>`).join('')}</ul></div>`;
+}
+
+svg.addEventListener('click',()=>{
+  document.querySelectorAll('.node').forEach(x=>x.classList.remove('sel'));
+});
+
+let playing=true, speedMul=1, acc=0, last=performance.now();
+function frame(now){
+  if(playing) acc+=(now-last)*speedMul;
+  last=now;
+  particles.forEach(pt=>{
+    const t=((acc/1000)*pt.speed+pt.phase)%1;
+    const pos=pt.p.getPointAtLength(t*pt.len);
+    pt.c.setAttribute('cx',pos.x); pt.c.setAttribute('cy',pos.y);
+    pt.c.style.opacity=(t<.04||t>.96)?.25:.95;
+  });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+$('btnPause').onclick=togglePlay;
+function togglePlay(){
+  playing=!playing;
+  $('btnPause').textContent=playing?'⏸ PAUSE':'▶ PLAY';
+  document.querySelectorAll('.edge').forEach(e=>e.style.animationPlayState=playing?'running':'paused');
+}
+const speeds=[1,1.5,2,0.5]; let si=0;
+$('btnSpeed').onclick=()=>{si=(si+1)%speeds.length;speedMul=speeds[si];$('btnSpeed').textContent='SPEED '+speeds[si]+'×';};
+window.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();togglePlay();}});
+
+let tokens=47, wait=168, ot=38, ren=41;
+setInterval(()=>{
+  if(!playing)return;
+  tokens+=Math.floor(Math.random()*3);
+  wait=Math.max(22,wait-2.2); ot=Math.min(76,ot+0.7); ren=Math.max(4,ren-0.6);
+  $('stTokens').textContent=tokens;
+  $('stWait').textContent=Math.round(wait);
+  $('stOT').textContent=Math.round(ot);
+  $('stRen').textContent=Math.round(ren);
+},900);
+</script>
+</body>
+</html>
